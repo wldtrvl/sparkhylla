@@ -1,6 +1,7 @@
 import { asGoals, asLang } from "@/lib/db-json";
 import { notFound } from "next/navigation";
 import { Conversation } from "@/components/Conversation";
+import { talkLevel } from "@/lib/learning/levels";
 import { getPack, packTalkGoal } from "@/lib/packs-data";
 import { requireSession } from "@/lib/session";
 import { sttAvailable } from "@/lib/speech/stt";
@@ -17,7 +18,7 @@ export default async function TalkPage({ params, searchParams }: PageProps<"/tal
   const extra = ofPack ? await packTalkGoal(s, ofPack) : null;
   return (
     <Conversation
-      scenario={{ id: sc.id, title: sc.title_ru, lang: asLang(sc.lang), level: s.profile.levels[asLang(sc.lang)]?.speaking ?? sc.level, persona: sc.persona, goals: [...asGoals(sc.goals), ...(extra ? [extra] : [])] }}
+      scenario={{ id: sc.id, title: sc.title_ru, lang: asLang(sc.lang), level: talkLevel(sc.level, s.profile.levels[asLang(sc.lang)]?.speaking), persona: sc.persona, goals: [...asGoals(sc.goals), ...(extra ? [extra] : [])] }}
       serverStt={sttAvailable()}
       packId={ofPack?.id}
     />

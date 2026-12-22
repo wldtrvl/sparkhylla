@@ -481,3 +481,4 @@ table.data td { padding: 9px 8px; border-bottom: 1px solid var(--line); vertical
 .builder-mark { margin-left: -5px; }
 .rule-pattern .part { background: var(--paper); }
 .rule-pattern .part.role-V { background: var(--paper); border-color: var(--brass); }
+.chip.up-chip { background: var(--oxblood-soft); color: var(--oxblood); }

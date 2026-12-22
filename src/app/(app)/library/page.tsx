@@ -40,6 +40,7 @@ function Book({ b }: { b: LibraryItem }) {
       )}
       <div className="row gap-6">
         <span className="chip">{b.availability !== "in_app" ? "Библиотека / Bokhylla" : b.kind === "video" ? "Смотреть здесь" : "Читать здесь"}</span>
+        {b.kind === "video" && b.group === "stretch" && <span className="chip up-chip">▲ на ступень выше</span>}
         {b.audio_url && <span className="chip">запись</span>}
         {b.orthography === "old" && (
           <span className="chip" title="Написание до реформы 1938 года: sig, kunde, efter. Такие слова засчитываются по современному написанию.">
@@ -60,11 +61,12 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
   const kind = typeof sp.kind === "string" ? sp.kind : undefined;
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 80) : "";
   const all = await libraryFor(s, lang);
+  const onlyUp = sp.up === "1"; // videos a step above her: 85–90 % known words
   const needle = q.toLocaleLowerCase("nb");
   const matches = (b: LibraryItem) => !needle || `${b.title} ${b.author}`.toLocaleLowerCase("nb").includes(needle);
   // books she has started come first, on their own shelf (not repeated below)
-  const reading = q ? [] : all.filter((b) => b.progress && !b.progress.finished);
-  const items = all.filter((b) => (!kind || b.kind === kind) && matches(b) && !reading.includes(b));
+  const reading = q || onlyUp ? [] : all.filter((b) => b.progress && !b.progress.finished);
+  const items = all.filter((b) => (!kind || b.kind === kind) && (!onlyUp || (b.kind === "video" && b.group === "stretch")) && matches(b) && !reading.includes(b));
   if (q) logEvent(s, "library.search", { q, results: items.length, kind: kind ?? null });
   const kinds = Array.from(new Set(all.map((b) => b.kind)));
   const featured = all.find((b) => b.group === "fits" && b.author_note) ?? all.find((b) => b.author_note);
@@ -102,6 +104,9 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
             {KINDS[k] ?? k}
           </Link>
         ))}
+        <Link href="/library?kind=video&up=1" className="btn soft small" aria-current={onlyUp ? "page" : undefined} style={onlyUp ? { borderColor: "var(--cloth)", background: "var(--cloth-soft)" } : undefined}>
+          ▲ Видео на ступень выше
+        </Link>
       </div>
 
       <div className="split">

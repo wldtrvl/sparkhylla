@@ -58,12 +58,36 @@ const TOPICS: [string, string][] = [
   ["salg og service", "работа"],
   ["deltidsjobb", "работа"],
   ["yrke", "работа"],
+  // more demanding: opinions, society, psychology, science, leadership
+  ["debatt", "общество"],
+  ["etikk", "общество"],
+  ["likestilling", "общество"],
+  ["integrering", "общество"],
+  ["migrasjon", "общество"],
+  ["rettigheter", "общество"],
+  ["sosiologi", "общество"],
+  ["økonomi", "деньги"],
+  ["psykologi", "психология"],
+  ["demens", "здоровье и уход"],
+  ["pasient", "здоровье и уход"],
+  ["barnehage", "семья"],
+  ["ledelse", "работа"],
+  ["markedsføring", "работа"],
+  ["konflikthåndtering", "работа"],
+  ["teknologi", "наука и технологии"],
+  ["kunstig intelligens", "наука и технологии"],
+  ["forskning", "наука и технологии"],
+  ["bærekraft", "природа"],
+  ["foredrag", "культура"],
+  ["litteratur", "культура"],
+  ["kunst", "культура"],
+  ["musikk", "культура"],
 ];
 // «Набор дня» theme of each topic (the same mapping tagged the videos imported before, migration 0016)
 const THEME: Record<string, string> = {
   работа: "work", здоровье: "health", "здоровье и уход": "care", "забота о пожилых": "care", семья: "home", еда: "home",
   общество: "society", деньги: "society", природа: "nature", путешествия: "nature", культура: "culture", история: "culture",
-  язык: "culture", "новости и СМИ": "media", общение: "media",
+  язык: "culture", "новости и СМИ": "media", общение: "media", психология: "health", "наука и технологии": "science",
 };
 // current foreign politics and wars are left out (Norwegian politics is fine)
 const FOREIGN_POLITICS = /\b(Trump|Biden|Putin|Ukraina|Russland|Israel|Gaza|Hamas|Palestina|Hizbollah|Taliban|IS-krigere)\b/i;

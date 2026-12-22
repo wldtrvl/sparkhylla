@@ -35,17 +35,18 @@ export interface PackTheme {
 }
 
 export const PACK_THEMES: PackTheme[] = [
-  { key: "work", lang: "no", title: "Работа", tags: ["work"], scenarios: ["no-interview-shop", "no-first-day", "no-sick-call", "no-customer", "no-coffee"] },
-  { key: "care", lang: "no", title: "Уход и забота", tags: ["care"], scenarios: ["no-interview-care", "no-volunteer", "no-legevakt"] },
-  { key: "health", lang: "no", title: "Здоровье", tags: ["health"], scenarios: ["no-fastlege", "no-pharmacy", "no-dentist", "no-legevakt", "no-doctor"] },
-  { key: "home", lang: "no", title: "Дом, семья и еда", tags: ["home"], scenarios: ["no-dinner", "no-landlord", "no-visning", "no-neighbour"] },
-  { key: "society", lang: "no", title: "Общество и деньги", tags: ["society"], scenarios: ["no-nav", "no-bank", "no-parcel"] },
-  { key: "nature", lang: "no", title: "Природа и поездки", tags: ["nature"], scenarios: ["no-bus", "no-neighbour"] },
-  { key: "culture", lang: "no", title: "Культура и язык", tags: ["culture"], scenarios: ["no-dinner", "no-coffee", "no-hairdresser"] },
-  { key: "media", lang: "no", title: "Новости и общение", tags: ["media"], scenarios: ["no-coffee", "no-neighbour"] },
-  { key: "everyday", lang: "en", title: "Повседневная жизнь", tags: ["everyday"], scenarios: ["en-introduce", "en-cafe", "en-shop", "en-supermarket", "en-restaurant"] },
-  { key: "expressions", lang: "en", title: "Живые выражения", tags: ["expressions"], scenarios: ["en-phone-booking", "en-hotel-problem", "en-restaurant", "en-cafe"] },
-  { key: "news", lang: "en", title: "Слова из новостей и поездки", tags: ["news"], scenarios: ["en-airport", "en-train", "en-taxi", "en-lost-bag", "en-directions", "en-hotel"] },
+  { key: "work", lang: "no", title: "Работа", tags: ["work"], scenarios: ["no-interview-shop", "no-first-day", "no-sick-call", "no-customer", "no-coffee", "no-salary", "no-colleague-conflict", "no-presentation"] },
+  { key: "care", lang: "no", title: "Уход и забота", tags: ["care"], scenarios: ["no-interview-care", "no-volunteer", "no-legevakt", "no-relative-care", "no-comfort-friend"] },
+  { key: "health", lang: "no", title: "Здоровье", tags: ["health"], scenarios: ["no-fastlege", "no-pharmacy", "no-dentist", "no-legevakt", "no-doctor", "no-specialist"] },
+  { key: "home", lang: "no", title: "Дом, семья и еда", tags: ["home"], scenarios: ["no-dinner", "no-landlord", "no-visning", "no-neighbour", "no-parent-meeting", "no-noise"] },
+  { key: "society", lang: "no", title: "Общество и деньги", tags: ["society"], scenarios: ["no-nav", "no-bank", "no-parcel", "no-insurance", "no-complaint-municipality"] },
+  { key: "nature", lang: "no", title: "Природа и поездки", tags: ["nature"], scenarios: ["no-bus", "no-neighbour", "no-climate-cabin"] },
+  { key: "culture", lang: "no", title: "Культура и язык", tags: ["culture"], scenarios: ["no-dinner", "no-coffee", "no-hairdresser", "no-culture-shock", "no-retell-film", "no-life-story"] },
+  { key: "media", lang: "no", title: "Новости и общение", tags: ["media"], scenarios: ["no-coffee", "no-neighbour", "no-phones-debate"] },
+  { key: "science", lang: "no", title: "Наука и технологии", tags: ["science"], scenarios: ["no-ai-debate", "no-phones-debate", "no-presentation"] },
+  { key: "everyday", lang: "en", title: "Повседневная жизнь", tags: ["everyday"], scenarios: ["en-introduce", "en-cafe", "en-shop", "en-supermarket", "en-restaurant", "en-cooking", "en-smalltalk-plane", "en-interview"] },
+  { key: "expressions", lang: "en", title: "Живые выражения", tags: ["expressions"], scenarios: ["en-phone-booking", "en-hotel-problem", "en-restaurant", "en-cafe", "en-friend-news", "en-city-country", "en-tell-life"] },
+  { key: "news", lang: "en", title: "Слова из новостей и поездки", tags: ["news"], scenarios: ["en-airport", "en-train", "en-taxi", "en-lost-bag", "en-directions", "en-hotel", "en-cancelled-flight", "en-complaint-hotel", "en-doctor", "en-police-lost", "en-social-media", "en-negotiate-rent"] },
 ];
 export const themeOf = (key: string) => PACK_THEMES.find((t) => t.key === key);
 
