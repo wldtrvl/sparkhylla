@@ -2,7 +2,7 @@
 import { clock } from "@/lib/video";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { htmlLang, isHeading, paragraphText, splitSentences, WORD_PATTERN } from "@/lib/text-format";
-import { speak, speakToEnd, stopAudio, ttsUrl } from "./audio";
+import { speak, prefetchSpeech, speakToEnd, stopAudio } from "./audio";
 import { AudioBar } from "./AudioBar";
 import { track } from "./tracker";
 
@@ -168,7 +168,7 @@ export function Reader(props: {
     for (let i = from; i < texts.length; i++) {
       setSpeaking(i);
       const next = texts.slice(i + 1).find(Boolean);
-      if (next) void ttsUrl(next, props.lang);
+      if (next) prefetchSpeech(next, props.lang);
       if (!(await speakToEnd(texts[i], props.lang))) return; // stopped
     }
     setSpeaking(null);

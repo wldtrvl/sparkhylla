@@ -40,8 +40,11 @@ export const serverEnv = {
   priceOverrides: () => process.env.AI_PRICE_OVERRIDES ?? "",
   /** "openai,google" — order to try for speech-to-text */
   sttProviders: () => (process.env.STT_PROVIDERS ?? "openai,google").split(",").map((s) => s.trim()).filter(Boolean),
-  /** "google,openai" — order to try for text-to-speech */
-  ttsProviders: () => (process.env.TTS_PROVIDERS ?? "google,openai").split(",").map((s) => s.trim()).filter(Boolean),
+  /** order to try for text-to-speech; Gemini (same key as the AI) is always the last resort before the browser voice */
+  ttsProviders: () => [...new Set([...(process.env.TTS_PROVIDERS ?? "gemini").split(",").map((s) => s.trim()).filter(Boolean), "gemini"])],
+  geminiTtsModel: () => process.env.GEMINI_TTS_MODEL || "gemini-3.8-flash-tts",
+  /** one of Gemini's voices, e.g. Aoede, Kore */
+  geminiTtsVoice: () => process.env.GEMINI_TTS_VOICE || "Aoede",
   ttsVoiceNo: () => process.env.TTS_VOICE_NO ?? "",
   ttsVoiceEn: () => process.env.TTS_VOICE_EN ?? "",
   /** Store full prompts and responses in llm_calls (useful for analysis; contains learner text). */

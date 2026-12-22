@@ -49,7 +49,7 @@ Tasks are `gloss`, `talk_open`, `tutor_turn`, `talk_help`, `talk_feedback` and `
    - Under Authentication → URL configuration, set Site URL to your domain (or `http://localhost:3000`) and add `<domain>/login` (and `http://localhost:3000/**` for local work) to redirect URLs. Sign-in links use the implicit flow so they work in any browser with the default email template.
 2. **Keys**: `cp .env.example .env.local` and fill in the Supabase URL and anon key, the service-role key, at least one AI key, and optionally speech keys.
    - Without STT she can type in conversations.
-   - Without TTS the browser's own voice is used. Norwegian quality varies; Google Cloud TTS sounds much better.
+   - Without TTS the browser's own voice is used. Norwegian quality varies; the default is Gemini speech (`GEMINI_TTS_VOICE`, same key as the AI), cached per sentence.
 3. **Run locally**: `npm install`, then `npm run dev`, then open http://localhost:3000 and sign in with a magic link.
 4. **Add books**:
    ```bash

@@ -1,7 +1,7 @@
 "use client";
 /** Playback (server TTS with browser-voice fallback) and microphone recording helpers. */
 import { useCallback, useRef, useState } from "react";
-import { pickVoice, speechChunks } from "@/lib/voice";
+import { pickVoice, serverChunks, speechChunks } from "@/lib/voice";
 import { track } from "./tracker";
 
 // browsers load their voice list lazily: ask early so the first «Слушать» already has a good voice
@@ -42,43 +42,86 @@ export function stopAudio() {
   if ("speechSynthesis" in window) speechSynthesis.cancel();
 }
 
-/** Server audio for a text (cached per page view, so prefetching the next paragraph is free later). */
-const urlCache = new Map<string, Promise<string | null>>();
-export function ttsUrl(text: string, lang: "no" | "en", rate?: number): Promise<string | null> {
+/** Server audio for a piece of text (kept per page view, so prefetching the next paragraph is free later). */
+type Clip = { url: string; playbackRate?: number };
+const clips = new Map<string, Promise<Clip | null>>();
+function clip(text: string, lang: "no" | "en", rate?: number): Promise<Clip | null> {
   const key = `${lang}|${rate ?? ""}|${text}`;
-  let p = urlCache.get(key);
+  let p = clips.get(key);
   if (!p) {
     p = fetch("/api/tts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, lang, rate }) })
       .then((r) => r.json())
-      .then((d) => (d.url as string | null) ?? null)
+      .then((d) => (d.url ? (d as Clip) : null))
       .catch(() => null);
-    urlCache.set(key, p);
+    clips.set(key, p);
+    void p.then((c) => c || clips.delete(key)); // a failure is not remembered
   }
   return p;
 }
 
-/** Play a known URL, or ask the server for one; fall back to the browser's voice. */
-export async function speak(text: string, lang: "no" | "en", opts: { url?: string | null; rate?: number } = {}) {
+/** Fetch the audio of a text ahead of time, in the same pieces speakToEnd() will play. */
+export function prefetchSpeech(text: string, lang: "no" | "en", rate?: number) {
+  for (const part of serverChunks(text)) void clip(part, lang, rate);
+}
+
+// One player for everything: phones only let a page start sound after a wait if that same element was already
+// started by a tap, so the first tap plays a moment of silence on it.
+let player: HTMLAudioElement | null = null;
+const SILENCE = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==";
+if (typeof window !== "undefined") {
+  const unlock = () => {
+    if (player) return;
+    player = new Audio(SILENCE);
+    player.play().catch(() => {});
+  };
+  window.addEventListener("pointerup", unlock, { once: true, capture: true });
+  window.addEventListener("keyup", unlock, { once: true, capture: true });
+}
+
+/** Play one clip to its end: "ended", "stopped" (stopAudio) or "failed". */
+function playClip(c: Clip, gen: number): Promise<"ended" | "stopped" | "failed"> {
+  return new Promise((resolve) => {
+    const a = (current = player ??= new Audio());
+    a.onended = () => resolve("ended");
+    a.onpause = () => gen !== generation && resolve("stopped");
+    a.onerror = () => resolve(gen === generation ? "failed" : "stopped");
+    a.src = c.url;
+    a.defaultPlaybackRate = a.playbackRate = c.playbackRate ?? 1;
+    a.play().catch(() => resolve(gen === generation ? "failed" : "stopped"));
+  });
+}
+
+/** How long to wait for a piece of server audio before the browser's voice takes over. */
+const WAIT_MS = 12_000;
+
+/** Say a text with the server's voice; fall back to the browser's. */
+export async function speak(text: string, lang: "no" | "en", opts: { rate?: number } = {}) {
   void speakToEnd(text, lang, opts);
 }
 
-/** Like speak(), but resolves when the audio has finished: true, or false when it was stopped. */
-export async function speakToEnd(text: string, lang: "no" | "en", opts: { url?: string | null; rate?: number } = {}): Promise<boolean> {
+/**
+ * Like speak(), but resolves when the audio has finished: true, or false when it was stopped.
+ * All pieces are requested at once and played in order, so the first sentence starts while the rest is made.
+ */
+export async function speakToEnd(text: string, lang: "no" | "en", opts: { rate?: number } = {}): Promise<boolean> {
   stopAudio();
   const gen = generation;
-  const url = opts.url !== undefined ? opts.url : await ttsUrl(text, lang, opts.rate);
-  if (gen !== generation) return false;
-  return new Promise<boolean>((resolve) => {
-    const done = () => resolve(gen === generation);
-    if (url) {
-      const a = new Audio(url);
-      current = a;
-      a.onended = done;
-      a.onpause = () => gen !== generation && resolve(false);
-      a.onerror = () => browserSpeak(text, lang, opts.rate ?? 0.9, done);
-      a.play().catch(() => browserSpeak(text, lang, opts.rate ?? 0.9, done));
-    } else browserSpeak(text, lang, opts.rate ?? 0.9, done);
-  });
+  const parts = serverChunks(text);
+  const loading = parts.map((part) => clip(part, lang, opts.rate));
+  const askedAt = Date.now();
+  for (let i = 0; i < parts.length; i++) {
+    const c = await Promise.race([loading[i], new Promise<null>((r) => setTimeout(() => r(null), Math.max(1000, WAIT_MS - (Date.now() - askedAt))))]);
+    if (gen !== generation) return false;
+    const how = c ? await playClip(c, gen) : "failed";
+    if (how === "stopped" || gen !== generation) return false;
+    if (how === "failed") {
+      // the rest in the browser's voice
+      track("speech.fallback", { lang, reason: c ? "play" : "no_audio", part: i, parts: parts.length });
+      return new Promise((resolve) => browserSpeak(parts.slice(i).join(" "), lang, opts.rate ?? 0.9, () => resolve(gen === generation)));
+    }
+    if (i === 0) track("speech.play", { lang, parts: parts.length, ms: Date.now() - askedAt });
+  }
+  return true;
 }
 
 export interface Recording {

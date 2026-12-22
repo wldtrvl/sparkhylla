@@ -46,7 +46,7 @@ Before every commit: `npm run typecheck && npm test && npm run lint`. After a mi
 - `src/lib/learning/levels.ts`: «на ступень выше» is computed per learner, never stored: a scenario above her speaking level (which then runs at its own level, `talkLevel`), or a video with 85–90 % known words (`group = "stretch"`).
 - `src/lib/learning/open-talk.ts` + `src/lib/open-talk-data.ts`: «Собеседник выбирает тему» (`/talk/no-open`, `/talk/en-open`): the AI leads; the theme (`conversations.theme`) is a recently watched video or a key of `OPEN_THEMES`. Prompts `open_talk_start` / `open_talk_turn`.
 - `src/lib/text-format.ts`: book body format (blank-line paragraphs, `## ` headings) and `paginate()`.
-- `src/lib/speech/`: STT (OpenAI or Gemini) and TTS (Google or OpenAI, cached in the `tts` bucket).
+- `src/lib/speech/`: STT (OpenAI or Gemini) and TTS (Gemini by default; Google Cloud or OpenAI; MP3 cached in the `tts` bucket). The client (`components/audio.ts`) asks for the first sentence and the rest in parallel (`serverChunks`), applies her speed in the player, and falls back to the browser voice (`speech.fallback`).
 - `src/lib/session.ts`: `requireSession` for pages (cached per request), `apiSession` and `logEvent` for API routes. `src/components/tracker.tsx` holds the client `track()`.
 - `src/lib/log.ts`: `insertLater()` writes `events`, `llm_calls` and `speech_calls` rows in `after()`, so logging never delays a response. Don't `await` log writes in request code.
 - `src/app/auth/dev/route.ts`: local sign-in without email (`DEV_LOGIN_EMAIL` in `.env.local`, `next dev` only).

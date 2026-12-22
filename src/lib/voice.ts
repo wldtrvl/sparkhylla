@@ -54,3 +54,18 @@ export function speechChunks(text: string, max = 200): string[] {
   }
   return out.filter(Boolean);
 }
+
+/**
+ * Text split for the server's voice: the first sentence on its own, so sound starts soon, then groups of
+ * sentences (fewer joins, steadier intonation). Very short openings («Hei!») are kept with the next sentence.
+ */
+export function serverChunks(text: string, max = 320): string[] {
+  const out: string[] = [];
+  for (const s of splitSentences(text.replace(/\s+/g, " ").trim()).filter(Boolean)) {
+    const last = out.length - 1;
+    const limit = last === 0 ? 30 : max;
+    if (last >= 0 && (last === 0 ? out[0].length < limit : out[last].length + s.length < limit)) out[last] += ` ${s}`;
+    else out.push(s);
+  }
+  return out;
+}
