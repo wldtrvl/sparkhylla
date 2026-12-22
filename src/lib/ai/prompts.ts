@@ -193,9 +193,30 @@ export interface ScenarioCtx {
   lang: Lang;
   level: string;
   uiLang: UiLang;
+  /** «Собеседник выбирает тему»: the AI leads a chat on this theme instead of playing a situation */
+  lead?: { title: string; brief: string };
+}
+
+/** An open chat: the AI opens the theme, asks, reacts and keeps it moving. */
+function openTalkSystem(s: ScenarioCtx, lead: { brief: string }) {
+  return (
+    `You are ${s.persona}, chatting with a language learner over coffee. ${LEARNER(s.lang, s.uiLang, s.level)}\n` +
+    `YOU lead the conversation. Theme: ${lead.brief}\n` +
+    `Learner's goals (ids): ${s.goals.map((g) => `${g.id} = ${g.ru}`).join("; ")}.\n` +
+    `Rules:\n` +
+    `- Speak ONLY ${langName(s.lang)}, natural but at level ${s.level}. 2–3 short sentences per turn: first react to what she actually said, sometimes with a small opinion or story of your own, then ask.\n` +
+    `- Ask exactly ONE question per turn, open enough that she has to say more than yes or no. Follow up on details she gives (why, how did it feel, what happened then).\n` +
+    `- After 2–3 turns on one angle, or when she answers briefly, move to a fresh angle of the theme. If she wants to talk about something else, follow her.\n` +
+    `- If she is stuck, make the question easier or offer two options to choose from.\n` +
+    `- Do not bring up war, loss, illness or politics. If she does, respond with care and let her decide whether to go on.\n` +
+    `- Your text will be read aloud by text-to-speech: no emojis, no lists, no stage directions.\n` +
+    `- NEVER correct the learner during the conversation. If her sentence is hard to understand, ask a simple clarifying question.\n` +
+    `- If she uses Russian or Ukrainian, say the ${langName(s.lang)} version naturally inside your reply so she can repeat it.`
+  );
 }
 
 function tutorSystem(s: ScenarioCtx) {
+  if (s.lead) return openTalkSystem(s, s.lead);
   return (
     `You play a role in a spoken ${langName(s.lang)} role-play for language practice. ${LEARNER(s.lang, s.uiLang, s.level)}\n` +
     `Your role: ${s.persona}.\nSituation: ${s.setting}\n` +
@@ -213,6 +234,13 @@ function tutorSystem(s: ScenarioCtx) {
 export const TalkOpenSchema = z.object({ reply: z.string().min(1) });
 
 export function talkOpenPrompt(s: ScenarioCtx): PromptSpec {
+  if (s.lead)
+    return {
+      id: "open_talk_start",
+      version: 1,
+      system: tutorSystem(s),
+      messages: [{ role: "user", content: `Open the conversation: a short greeting, bring up the theme with one sentence of your own, then your first question, an easy one to answer. Reply with ONLY JSON: {"reply": "..."}` }],
+    };
   return {
     id: "talk_open",
     version: 2,
@@ -254,6 +282,7 @@ export function tutorTurnPrompt(s: ScenarioCtx, history: { role: "tutor" | "lear
     },
   ];
   // v3: 47 rule keys to note mistakes with (was 18)
+  if (s.lead) return { id: "open_talk_turn", version: 1, system: tutorSystem(s), messages };
   return { id: "tutor_turn", version: 3, system: tutorSystem(s), messages };
 }
 

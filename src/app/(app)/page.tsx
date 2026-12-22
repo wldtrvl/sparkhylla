@@ -6,6 +6,7 @@ import { themeOf } from "@/lib/learning/packs";
 import { offerThemes, packState, todayPack } from "@/lib/packs-data";
 import { GRAMMAR } from "@/lib/learning/grammar";
 import { quoteOfDay, type Quote } from "@/lib/learning/quotes";
+import { isOpenTalk } from "@/lib/learning/open-talk";
 import { loadPath } from "@/lib/path-data";
 import { logEvent, requireSession, type DailyActivity } from "@/lib/session";
 import { requestClock } from "@/lib/time";
@@ -49,7 +50,7 @@ export default async function DeskPage() {
   // conversation of the day: the scenario practised least recently (never first)
   const lastDone = new Map<string, string>();
   for (const c of convs.data ?? []) if (c.scenario_id && !lastDone.has(c.scenario_id)) lastDone.set(c.scenario_id, c.started_at);
-  const scenario = [...(scenarios.data ?? [])].sort((a, b) => (lastDone.get(a.id) ?? "").localeCompare(lastDone.get(b.id) ?? ""))[0];
+  const scenario = (scenarios.data ?? []).filter((x) => !isOpenTalk(x.id)).sort((a, b) => (lastDone.get(a.id) ?? "").localeCompare(lastDone.get(b.id) ?? ""))[0];
   // grammar of the week: her most frequent recent mistake, else the first topic for her level
   const counts: Record<string, number> = {};
   for (const r of fb.data ?? []) if (r.rule_key) counts[r.rule_key] = (counts[r.rule_key] ?? 0) + 1;

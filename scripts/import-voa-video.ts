@@ -53,16 +53,17 @@ function logAttempt(a: AttemptLog) {
   );
 }
 
-/** The video page: title, date, MP4 sources by height (from the player's data-sources). */
+/** The video page: title, date, MP4 sources by height (from its MP4 links). */
 async function videoPage(url: string) {
   const html = await get(url);
   const doc = parse(html);
   // the <h1> holds the series name; the episode is in <title> («English in a Minute: A Clean Slate»)
   const title = (doc.querySelector("title")?.text ?? "").replace(/\s+-\s+VOA.*$/, "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
   const date = doc.querySelector("time")?.getAttribute("datetime")?.slice(0, 10) ?? "";
-  const raw = html.match(/data-sources="([^"]+)"/)?.[1];
-  const sources: { Src: string; DataInfo: string; Type: string }[] = raw ? JSON.parse(raw.replace(/&quot;/g, '"').replace(/&amp;/g, "&")) : [];
-  const mp4 = (h: string) => sources.find((s) => s.Type === "video/mp4" && s.DataInfo === h)?.Src.replace(/\?.*$/, "").replace("voa-video-ns.akamaized.net", "voa-video.voanews.eu");
+  // every quality is linked on the page; keep to the first file, so a related video is never taken by mistake
+  const urls = (html.match(/https:\/\/[^"'&\s?]+\.mp4/g) ?? []).map((u) => u.replace("voa-video-ns.akamaized.net", "voa-video.voanews.eu"));
+  const base = urls[0]?.replace(/(_\d+p)?\.mp4$/, "");
+  const mp4 = (h: string) => urls.find((u) => u === (h === "360p" ? `${base}.mp4` : `${base}_${h}.mp4`)); // 360p has no suffix
   return { title, date, play: mp4("480p") ?? mp4("360p") ?? mp4("720p"), small: mp4("240p") ?? mp4("360p") ?? mp4("480p") };
 }
 
@@ -131,7 +132,10 @@ async function main() {
         done.add(link);
         await sleep(300);
         const v = await videoPage(BASE + link).catch(() => null);
-        if (!v?.title || !v.play || !v.small) continue;
+        if (!v?.title || !v.play || !v.small) {
+          console.log(`  no video found: ${link}`);
+          continue;
+        }
         if (POLITICS.test(v.title)) {
           console.log(`  skip ${v.title}: politics`);
           continue;

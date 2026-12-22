@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { isLevelUp } from "@/lib/learning/levels";
+import { isOpenTalk, openThemeTitle } from "@/lib/learning/open-talk";
 import { requireSession } from "@/lib/session";
 
 // groups on the page, in this order; a scenario without a topic goes last
@@ -21,13 +22,13 @@ export default async function TalkIndex({ searchParams }: PageProps<"/talk">) {
   const hers = s.profile.levels[lang]?.speaking;
   const [sc, convs, done] = await Promise.all([
     s.supabase.from("scenarios").select("id,title_ru,level,goals,topic,sort").eq("lang", lang).eq("active", true).order("sort"),
-    s.supabase.from("conversations").select("id,scenario_id,started_at,ended_at,goals_done").eq("user_id", s.user.id).eq("lang", lang).order("started_at", { ascending: false }).limit(12),
+    s.supabase.from("conversations").select("id,scenario_id,started_at,ended_at,goals_done,theme").eq("user_id", s.user.id).eq("lang", lang).order("started_at", { ascending: false }).limit(12),
     s.supabase.from("conversations").select("scenario_id").eq("user_id", s.user.id).eq("lang", lang).not("ended_at", "is", null).limit(1000),
   ]);
   const titles = new Map((sc.data ?? []).map((x) => [x.id, x.title_ru]));
   const times = new Map<string, number>();
   for (const c of done.data ?? []) if (c.scenario_id) times.set(c.scenario_id, (times.get(c.scenario_id) ?? 0) + 1);
-  const shown = (sc.data ?? []).filter((x) => !onlyUp || isLevelUp(x.level, hers));
+  const shown = (sc.data ?? []).filter((x) => !isOpenTalk(x.id) && (!onlyUp || isLevelUp(x.level, hers)));
   // within a topic: the ones she has not tried yet first, then the least practised
   const groups = TOPICS.map(([key, label]) => ({
     label,
@@ -41,6 +42,14 @@ export default async function TalkIndex({ searchParams }: PageProps<"/talk">) {
         <h1 className="display">Разговор</h1>
         <p className="lead">Ролевые игры из жизни. Говорите голосом; ошибки не исправляются во время разговора — мы разберём их в конце, по одной.</p>
       </div>
+      <section className="card" style={{ borderLeft: "4px solid var(--brass)" }}>
+        <span className="eyebrow">Открытый разговор</span>
+        <b className="title-read">Собеседник выбирает тему</b>
+        <p style={{ margin: 0 }}>{lang === "no" ? "Ида" : "Эмили"} сама начнёт разговор, будет задавать вопросы и вести его дальше. Вам остаётся отвечать и рассказывать. Не нравится тема — попросите другую.</p>
+        <Link className="btn self-start" href={`/talk/${lang}-open`}>
+          Начать разговор
+        </Link>
+      </section>
       <nav className="chips" aria-label="Сложность">
         {[
           { href: "/talk", label: "Все", on: !onlyUp },
@@ -86,7 +95,7 @@ export default async function TalkIndex({ searchParams }: PageProps<"/talk">) {
                 {convs.data.map((c) => (
                   <tr key={c.id}>
                     <td>{fmt.format(new Date(c.started_at))}</td>
-                    <td>{(c.scenario_id && titles.get(c.scenario_id)) ?? c.scenario_id ?? "—"}</td>
+                    <td>{c.theme ? openThemeTitle(c.theme) : (c.scenario_id && titles.get(c.scenario_id)) ?? c.scenario_id ?? "—"}</td>
                     <td className="small muted">целей: {c.goals_done.length}</td>
                     <td>{c.ended_at ? <Link href={`/talk/review/${c.id}`}>Разбор</Link> : <span className="small muted">не завершён</span>}</td>
                   </tr>

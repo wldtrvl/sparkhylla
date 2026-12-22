@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { openThemeTitle } from "@/lib/learning/open-talk";
 import { notFound } from "next/navigation";
 import { FixCard, type FixItem } from "@/components/FixCard";
 import { asLang } from "@/lib/db-json";
@@ -9,7 +10,7 @@ import { htmlLang } from "@/lib/text-format";
 export default async function ReviewTalk({ params }: PageProps<"/talk/review/[id]">) {
   const s = await requireSession();
   const { id } = await params;
-  const { data: conv } = await s.supabase.from("conversations").select("id,scenario_id,lang,goals_done,started_at,ended_at,summary,pack_id,extra_goals").eq("id", id).eq("user_id", s.user.id).maybeSingle();
+  const { data: conv } = await s.supabase.from("conversations").select("id,scenario_id,lang,goals_done,started_at,ended_at,summary,pack_id,extra_goals,theme").eq("id", id).eq("user_id", s.user.id).maybeSingle();
   if (!conv) notFound();
   const [{ data: sc }, { data: fixes }, { data: turns }] = await Promise.all([
     s.supabase.from("scenarios").select("title_ru,goals").eq("id", conv.scenario_id ?? "").maybeSingle(),
@@ -24,7 +25,7 @@ export default async function ReviewTalk({ params }: PageProps<"/talk/review/[id
     <>
       <div className="stack gap-6">
         <span className="eyebrow">
-          Разговор завершён{minutes ? ` · ${minutes} мин` : ""} · {sc?.title_ru}
+          Разговор завершён{minutes ? ` · ${minutes} мин` : ""} · {conv.theme ? openThemeTitle(conv.theme) : sc?.title_ru}
         </span>
         <h1 className="display display-sm">
           Цели: {conv.goals_done.length} из {((sc?.goals as unknown[] | undefined)?.length ?? 0) + ((conv.extra_goals as unknown[] | null)?.length ?? 0) || "?"}

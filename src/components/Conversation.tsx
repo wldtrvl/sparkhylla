@@ -6,6 +6,7 @@ import { speak, stopAudio, transcribeRecording, useRecorder } from "./audio";
 import { RecLevel } from "./RecLevel";
 import { track } from "./tracker";
 import { htmlLang } from "@/lib/text-format";
+import { isOpenTalk } from "@/lib/learning/open-talk";
 
 interface Props {
   scenario: { id: string; title: string; lang: "no" | "en"; level: string; persona: string; goals: { id: string; ru: string }[] };
@@ -25,6 +26,9 @@ export function Conversation({ scenario, serverStt, packId }: Props) {
   const [help, setHelp] = useState<{ phrase: string; translation: string } | null>(null);
   const [typed, setTyped] = useState("");
   const rec = useRecorder();
+  const [theme, setTheme] = useState<{ key: string; title: string } | null>(null); // open talk: chosen by the server
+  const offered = useRef<string[]>([]);
+  const open = isOpenTalk(scenario.id);
   const started = useRef(false);
   const langAttr = htmlLang(scenario.lang);
   const who = scenario.persona.split(",")[0];
@@ -39,6 +43,10 @@ export function Conversation({ scenario, serverStt, packId }: Props) {
         if (!r.ok) throw new Error(d.error);
         setConvId(d.conversationId);
         setLines([{ role: "tutor", text: d.reply }]);
+        if (d.theme) {
+          setTheme(d.theme);
+          offered.current = [d.theme.key];
+        }
         speak(d.reply, scenario.lang);
       } catch (e) {
         setErr(e instanceof Error ? e.message : "Не удалось начать разговор.");
@@ -47,6 +55,32 @@ export function Conversation({ scenario, serverStt, packId }: Props) {
       }
     })();
   }, [scenario.id, scenario.lang, packId]);
+
+  /** «Другая тема»: a new theme and first line for the same conversation, while she has not spoken yet. */
+  async function changeTheme() {
+    if (!convId) return;
+    track("talk.theme_change", { conversationId: convId, from: theme?.key });
+    stopAudio();
+    setErr("");
+    setBusy("start");
+    setLines([]);
+    const before = lines;
+    try {
+      const r = await fetch("/api/talk/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ scenarioId: scenario.id, skipThemes: offered.current.slice(-20), changeThemeOf: convId }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error);
+      setConvId(d.conversationId);
+      setTheme(d.theme);
+      offered.current.push(d.theme.key);
+      setLines([{ role: "tutor", text: d.reply }]);
+      speak(d.reply, scenario.lang);
+    } catch (e) {
+      setLines(before);
+      setErr(e instanceof Error ? e.message : "Не удалось сменить тему.");
+    } finally {
+      setBusy("");
+    }
+  }
 
   /**
    * One turn. Speech is recognised first, so her sentence shows at once; then the reply is requested.
@@ -170,9 +204,9 @@ export function Conversation({ scenario, serverStt, packId }: Props) {
     <>
       <div className="row items-end">
         <div className="stack gap-4">
-          <span className="eyebrow">Ролевая игра · {scenario.level}</span>
+          <span className="eyebrow">{open ? "Открытый разговор" : "Ролевая игра"} · {scenario.level}</span>
           <h1 className="display display-sm">
-            {scenario.title}
+            {theme?.title ?? scenario.title}
           </h1>
         </div>
         <button type="button" className="btn ghost ml-auto" onClick={finish} disabled={busy === "finish"}>
@@ -201,6 +235,11 @@ export function Conversation({ scenario, serverStt, packId }: Props) {
               )}
             </div>
           ))}
+          {open && !busy && lines.length === 1 && (
+            <button type="button" className="btn soft small self-start" onClick={changeTheme} disabled={rec.recording}>
+              ↻ Другая тема
+            </button>
+          )}
           {busy === "start" && <p className="muted">Собеседник подключается…</p>}
           {busy === "hearing" && <p className="muted">Распознаю вашу фразу…</p>}
           {busy === "turn" && <p className="muted">{who} отвечает…</p>}

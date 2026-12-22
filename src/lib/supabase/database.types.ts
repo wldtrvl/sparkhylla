@@ -139,6 +139,7 @@ export type Database = {
           scenario_id: string | null;
           started_at: string;
           summary: Json | null;
+          theme: string | null;
           user_id: string;
         };
         Insert: {
@@ -152,6 +153,7 @@ export type Database = {
           scenario_id?: string | null;
           started_at?: string;
           summary?: Json | null;
+          theme?: string | null;
           user_id: string;
         };
         Update: {
@@ -165,6 +167,7 @@ export type Database = {
           scenario_id?: string | null;
           started_at?: string;
           summary?: Json | null;
+          theme?: string | null;
           user_id?: string;
         };
         Relationships: [
